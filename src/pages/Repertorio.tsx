@@ -4,19 +4,25 @@ import { useDados } from '../store/DadosContext'
 import { Icone } from '../components/Icone'
 import { uid } from '../lib/util'
 
-const vazia = (): Musica => ({ id: uid(), nome: '', tom: '', bpm: null, obs: '' })
+/** No formulário o BPM fica como texto enquanto se digita; só é validado ao salvar. */
+type FormMusica = Omit<Musica, 'bpm'> & { bpmTxt: string }
+const vazia = (): FormMusica => ({ id: uid(), nome: '', tom: '', bpmTxt: '', obs: '' })
+const paraForm = ({ bpm, ...m }: Musica): FormMusica => ({ ...m, bpmTxt: bpm ? String(bpm) : '' })
 
 export default function Repertorio() {
   const { dados, atualizar } = useDados()
   const [busca, setBusca] = useState('')
-  const [form, setForm] = useState<Musica | null>(null)
+  const [form, setForm] = useState<FormMusica | null>(null)
   const lista = dados.musicas
     .filter((m) => `${m.nome} ${m.tom} ${m.obs}`.toLowerCase().includes(busca.toLowerCase()))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
 
   const salvar = () => {
     if (!form || !form.nome.trim()) return alert('Dê um nome à música.')
-    const m = { ...form, nome: form.nome.trim(), tom: form.tom.trim(), obs: form.obs.trim() }
+    const bpm = form.bpmTxt ? parseInt(form.bpmTxt) : null
+    if (bpm != null && (bpm < 20 || bpm > 300)) return alert('O BPM precisa estar entre 20 e 300.')
+    const { bpmTxt, ...resto } = form
+    const m: Musica = { ...resto, bpm, nome: form.nome.trim(), tom: form.tom.trim(), obs: form.obs.trim() }
     atualizar((d) => {
       const i = d.musicas.findIndex((x) => x.id === m.id)
       if (i >= 0) d.musicas[i] = m
@@ -50,10 +56,12 @@ export default function Repertorio() {
             <label className="campo">
               <span>BPM</span>
               <input
-                type="number"
+                type="text"
                 inputMode="numeric"
-                value={form.bpm ?? ''}
-                onChange={(e) => setForm({ ...form, bpm: e.target.value ? Math.min(300, Math.max(20, parseInt(e.target.value) || 0)) : null })}
+                pattern="[0-9]*"
+                maxLength={3}
+                value={form.bpmTxt}
+                onChange={(e) => setForm({ ...form, bpmTxt: e.target.value.replace(/\D/g, '').slice(0, 3) })}
                 placeholder="Ex.: 72"
               />
             </label>
@@ -88,7 +96,7 @@ export default function Repertorio() {
               </div>
             </div>
             <div className="acoes">
-              <button className="btn-icone" onClick={() => setForm({ ...m })} aria-label={`Editar ${m.nome}`}><Icone nome="editar" tamanho={18} /></button>
+              <button className="btn-icone" onClick={() => setForm(paraForm(m))} aria-label={`Editar ${m.nome}`}><Icone nome="editar" tamanho={18} /></button>
               <button
                 className="btn-icone perigo"
                 onClick={() => confirm(`Excluir "${m.nome}" do repertório?`) && atualizar((d) => { d.musicas = d.musicas.filter((x) => x.id !== m.id) })}
