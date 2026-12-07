@@ -1,9 +1,11 @@
 export type ID = string
 
-export interface Topico { id: ID; nome: string }
+export interface Variacao { id: ID; nome: string }
+/** Tópico de uma área (ex.: "Voicings"), com variações opcionais (ex.: "Maiores com 7ª"). */
+export interface Topico { id: ID; nome: string; variacoes?: Variacao[] }
 export interface Area { id: ID; nome: string; cor: string; topicos: Topico[]; repertorio?: boolean }
 
-export interface Bloco { id: ID; areaId: ID; topicoId?: ID; musicaId?: ID; minutos: number }
+export interface Bloco { id: ID; areaId: ID; topicoId?: ID; variacaoId?: ID; musicaId?: ID; minutos: number }
 export interface DiaPlano { ativo: boolean; blocos: Bloco[] }
 export interface Modelo { id: ID; nome: string; blocos: Bloco[] }
 export interface Musica { id: ID; nome: string; tom: string; bpm: number | null; obs: string }
@@ -17,6 +19,8 @@ export interface RegistroBloco {
   cor: string
   topicoId?: ID
   topicoNome?: string
+  variacaoId?: ID
+  variacaoNome?: string
   musicaId?: ID
   musicaNome?: string
   planejadoMin: number
@@ -31,6 +35,7 @@ export interface BlocoAtivo {
   id: ID
   areaId: ID
   topicoId?: ID
+  variacaoId?: ID
   musicaId?: ID
   /** duração atual em minutos (0 = cronômetro livre, contagem progressiva) */
   minutos: number
@@ -56,7 +61,7 @@ export interface SessaoAtiva {
 export interface Config { tema: 'auto' | 'claro' | 'escuro'; avancoAuto: boolean; som: boolean; telaAcesa: boolean }
 
 export interface Dados {
-  versao: 1
+  versao: 2
   areas: Area[]
   plano: DiaPlano[] // índice = dia da semana JS (0 = domingo)
   modelos: Modelo[]

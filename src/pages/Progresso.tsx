@@ -221,7 +221,7 @@ function ListaSessoes({ filtro, titulo }: { filtro?: string; titulo: string }) {
                       <div>
                         <i />
                         <strong>{a?.nome ?? b.areaNome}</strong>
-                        {b.topicoNome && <span className="muted"> · {b.topicoNome}</span>}
+                        {b.topicoNome && <span className="muted"> · {b.topicoNome}{b.variacaoNome ? ` · ${b.variacaoNome}` : ''}</span>}
                         {b.musicaNome && <span className="muted"> · {b.musicaNome}</span>}
                         <span className="direita">
                           {fmtMin(b.segundos / 60)}{b.planejadoMin > 0 && <span className="muted"> / {b.planejadoMin}</span>}

@@ -8,6 +8,7 @@ import { Icone } from '../components/Icone'
 import { desbloquearAudio } from '../lib/audio'
 import * as S from '../lib/sessao'
 import { minutosPlanejadosDia, minutosPorDia, sequencias } from '../lib/stats'
+import { rotuloTopico } from '../lib/nomes'
 import { fmtDataLonga, fmtMin, fmtRelogio, iso, uid } from '../lib/util'
 
 export default function Hoje() {
@@ -26,6 +27,7 @@ function Inicio() {
   const [montando, setMontando] = useState<null | { tipo: 'plano' | 'avulsa'; blocos: Bloco[] }>(null)
   const [livreArea, setLivreArea] = useState(dados.areas[0]?.id ?? '')
   const [livreTopico, setLivreTopico] = useState('')
+  const [livreVariacao, setLivreVariacao] = useState('')
 
   const porDia = useMemo(() => minutosPorDia(dados.sessoes), [dados.sessoes])
   const seq = sequencias(porDia)
@@ -42,6 +44,7 @@ function Inicio() {
   }
   const copiar = (bs: Bloco[]) => bs.map((b) => ({ ...b, id: uid() }))
   const areaLivre = dados.areas.find((a) => a.id === livreArea)
+  const topicoLivre = areaLivre?.topicos.find((t) => t.id === livreTopico)
   useEffect(() => { window.scrollTo(0, 0) }, [!!montando])
 
   if (montando) {
@@ -127,21 +130,32 @@ function Inicio() {
         <h2>Cronômetro livre</h2>
         <p className="muted">Contagem progressiva, sem plano. Dá para trocar de área no meio.</p>
         <div className="linha-campos">
-          <select value={livreArea} onChange={(e) => { setLivreArea(e.target.value); setLivreTopico('') }} aria-label="Área">
+          <select value={livreArea} onChange={(e) => { setLivreArea(e.target.value); setLivreTopico(''); setLivreVariacao('') }} aria-label="Área">
             {dados.areas.map((a) => (
               <option key={a.id} value={a.id}>{a.nome}</option>
             ))}
           </select>
           {areaLivre && areaLivre.topicos.length > 0 && (
-            <select value={livreTopico} onChange={(e) => setLivreTopico(e.target.value)} aria-label="Tópico">
+            <select value={livreTopico} onChange={(e) => { setLivreTopico(e.target.value); setLivreVariacao('') }} aria-label="Tópico">
               <option value="">Tópico (opcional)</option>
               {areaLivre.topicos.map((t) => (
                 <option key={t.id} value={t.id}>{t.nome}</option>
               ))}
             </select>
           )}
+          {topicoLivre?.variacoes && topicoLivre.variacoes.length > 0 && (
+            <select value={livreVariacao} onChange={(e) => setLivreVariacao(e.target.value)} aria-label="Variação">
+              <option value="">{topicoLivre.nome}: todas / livre</option>
+              {topicoLivre.variacoes.map((v) => (
+                <option key={v.id} value={v.id}>{v.nome}</option>
+              ))}
+            </select>
+          )}
         </div>
-        <button className="btn btn-sec largo" onClick={() => comecar('livre', [{ id: uid(), areaId: livreArea, topicoId: livreTopico || undefined, minutos: 0 }])}>
+        <button
+          className="btn btn-sec largo"
+          onClick={() => comecar('livre', [{ id: uid(), areaId: livreArea, topicoId: livreTopico || undefined, variacaoId: livreVariacao || undefined, minutos: 0 }])}
+        >
           <Icone nome="hoje" tamanho={18} /> Iniciar cronômetro livre
         </button>
       </section>
@@ -159,7 +173,7 @@ function Cronometro({ s }: { s: SessaoAtiva }) {
 
   const b = S.blocoAtual(s)
   const area = dados.areas.find((a) => a.id === b.areaId)
-  const topico = area?.topicos.find((t) => t.id === b.topicoId)
+  const topico = rotuloTopico(area, b.topicoId, b.variacaoId)
   const musica = dados.musicas.find((m) => m.id === b.musicaId)
   const livre = s.tipo === 'livre'
   const rodando = s.rodandoDesde != null
@@ -203,7 +217,7 @@ function Cronometro({ s }: { s: SessaoAtiva }) {
         <div className="relogio-area">{area?.nome ?? 'Área removida'}</div>
         {(topico || musica) && (
           <div className="relogio-topico">
-            {topico?.nome}
+            {topico}
             {topico && musica ? ' · ' : ''}
             {musica && `${musica.nome}${musica.tom ? ` (${musica.tom})` : ''}${musica.bpm ? ` · ${musica.bpm} BPM` : ''}`}
           </div>
@@ -240,6 +254,14 @@ function Cronometro({ s }: { s: SessaoAtiva }) {
             <Icone nome="stop" tamanho={18} /> Encerrar
           </button>
         </div>
+        <button
+          className="btn btn-texto perigo"
+          onClick={() =>
+            confirm('Cancelar esta sessão?\n\nEla será descartada e NÃO vai para o histórico.') && atualizar((d) => { d.ativa = null })
+          }
+        >
+          <Icone nome="x" tamanho={18} /> Cancelar sessão (não salvar)
+        </button>
       </div>
 
       {indiceNota != null && s.blocos[indiceNota] && (
@@ -294,11 +316,11 @@ function Cronometro({ s }: { s: SessaoAtiva }) {
           <ul className="lista-proximos">
             {s.blocos.slice(s.indice + 1).map((x) => {
               const a = dados.areas.find((y) => y.id === x.areaId)
-              const t = a?.topicos.find((y) => y.id === x.topicoId)
+              const t = rotuloTopico(a, x.topicoId, x.variacaoId)
               return (
                 <li key={x.id} style={{ ['--cor' as any]: a?.cor ?? '#888' }}>
                   <i />
-                  <span>{a?.nome}{t ? ` · ${t.nome}` : ''}</span>
+                  <span>{a?.nome}{t ? ` · ${t}` : ''}</span>
                   <span className="muted">{x.minutos} min</span>
                 </li>
               )
@@ -363,13 +385,13 @@ function Resumo({ s }: { s: SessaoAtiva }) {
         <div className="resumo-blocos">
           {s.blocos.map((b, i) => {
             const a = dados.areas.find((x) => x.id === b.areaId)
-            const t = a?.topicos.find((x) => x.id === b.topicoId)
+            const t = rotuloTopico(a, b.topicoId, b.variacaoId)
             return (
               <div key={b.id} className="resumo-bloco" style={{ ['--cor' as any]: a?.cor ?? '#888' }}>
                 <div className="resumo-topo">
                   <i />
                   <strong>{a?.nome ?? 'Área removida'}</strong>
-                  {t && <span className="muted"> · {t.nome}</span>}
+                  {t && <span className="muted"> · {t}</span>}
                   <span className="direita">
                     {fmtMin(b.seg / 60)}
                     {b.planejadoMin > 0 && <span className="muted"> / {b.planejadoMin}</span>}

@@ -1,6 +1,7 @@
 import type { Bloco } from '../types'
 import { useDados } from '../store/DadosContext'
 import { uid } from '../lib/util'
+import { rotuloTopico } from '../lib/nomes'
 import { Icone } from './Icone'
 
 export function BlocosEditor({ blocos, onChange }: { blocos: Bloco[]; onChange: (b: Bloco[]) => void }) {
@@ -24,20 +25,29 @@ export function BlocosEditor({ blocos, onChange }: { blocos: Bloco[]; onChange: 
     <div className="blocos">
       {blocos.map((b, i) => {
         const area = dados.areas.find((a) => a.id === b.areaId)
+        const topico = area?.topicos.find((t) => t.id === b.topicoId)
         return (
           <div key={b.id} className="bloco-linha" style={{ ['--cor' as any]: area?.cor ?? '#888' }}>
             <div className="bloco-campos">
-              <select value={b.areaId} onChange={(e) => set(i, { areaId: e.target.value, topicoId: undefined, musicaId: undefined })} aria-label="Área">
+              <select value={b.areaId} onChange={(e) => set(i, { areaId: e.target.value, topicoId: undefined, variacaoId: undefined, musicaId: undefined })} aria-label="Área">
                 {!area && <option value={b.areaId}>Área removida</option>}
                 {dados.areas.map((a) => (
                   <option key={a.id} value={a.id}>{a.nome}</option>
                 ))}
               </select>
               {area && area.topicos.length > 0 && (
-                <select value={b.topicoId ?? ''} onChange={(e) => set(i, { topicoId: e.target.value || undefined })} aria-label="Tópico">
+                <select value={b.topicoId ?? ''} onChange={(e) => set(i, { topicoId: e.target.value || undefined, variacaoId: undefined })} aria-label="Tópico">
                   <option value="">Tópico (opcional)</option>
                   {area.topicos.map((t) => (
                     <option key={t.id} value={t.id}>{t.nome}</option>
+                  ))}
+                </select>
+              )}
+              {topico?.variacoes && topico.variacoes.length > 0 && (
+                <select value={b.variacaoId ?? ''} onChange={(e) => set(i, { variacaoId: e.target.value || undefined })} aria-label="Variação">
+                  <option value="">{topico.nome}: todas / livre</option>
+                  {topico.variacoes.map((v) => (
+                    <option key={v.id} value={v.id}>{v.nome}</option>
                   ))}
                 </select>
               )}
@@ -83,18 +93,18 @@ export function BlocosEditor({ blocos, onChange }: { blocos: Bloco[]; onChange: 
 }
 
 /** Resumo compacto de blocos em "chips" coloridos. */
-export function ChipsBlocos({ blocos }: { blocos: { areaId: string; minutos: number; topicoId?: string }[] }) {
+export function ChipsBlocos({ blocos }: { blocos: { areaId: string; minutos: number; topicoId?: string; variacaoId?: string }[] }) {
   const { dados } = useDados()
   return (
     <div className="chips">
       {blocos.map((b, i) => {
         const a = dados.areas.find((x) => x.id === b.areaId)
-        const t = a?.topicos.find((x) => x.id === b.topicoId)
+        const t = rotuloTopico(a, b.topicoId, b.variacaoId)
         return (
           <span key={i} className="chip" style={{ ['--cor' as any]: a?.cor ?? '#888' }}>
             <i />
             {a?.nome ?? 'Área removida'}
-            {t ? ` · ${t.nome}` : ''} · {b.minutos} min
+            {t ? ` · ${t}` : ''} · {b.minutos} min
           </span>
         )
       })}

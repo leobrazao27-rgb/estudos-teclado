@@ -1,5 +1,5 @@
 import type { Dados } from '../types'
-import { dadosPadrao } from './defaults'
+import { dadosPadrao, migrarParaV2 } from './defaults'
 import { iso } from '../lib/util'
 
 const CHAVE = 'estudos-teclado:dados'
@@ -9,8 +9,8 @@ export function normalizar(x: any): Dados {
   if (!x || typeof x !== 'object' || !Array.isArray(x.areas)) throw new Error('Arquivo não parece ser um backup deste app.')
   const p = dadosPadrao()
   const plano = Array.isArray(x.plano) && x.plano.length === 7 ? x.plano : p.plano
-  return {
-    versao: 1,
+  const d: Dados = {
+    versao: 2,
     areas: x.areas,
     plano,
     modelos: Array.isArray(x.modelos) ? x.modelos : [],
@@ -19,6 +19,9 @@ export function normalizar(x: any): Dados {
     config: { ...p.config, ...(x.config ?? {}) },
     ativa: x.ativa ?? null,
   }
+  // Dados antigos: tópicos padrão ganham variações (ex.: "Voicings com 9ª" vira "Voicings" + "Com 9ª")
+  if ((x.versao ?? 1) < 2) migrarParaV2(d)
+  return d
 }
 
 export function carregar(): Dados {

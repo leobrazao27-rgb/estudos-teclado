@@ -8,6 +8,8 @@ export default function Areas() {
   const { dados, atualizar } = useDados()
   const [aberta, setAberta] = useState<string | null>(null)
   const [novoTopico, setNovoTopico] = useState('')
+  const [topicoAberto, setTopicoAberto] = useState<string | null>(null)
+  const [novaVariacao, setNovaVariacao] = useState('')
 
   const novaArea = () => {
     const id = uid()
@@ -67,13 +69,58 @@ export default function Areas() {
                 </label>
                 <div className="campo">
                   <span>Tópicos / exercícios</span>
-                  {a.topicos.map((t, ti) => (
-                    <div key={t.id} className="topico-linha">
-                      <input value={t.nome} onChange={(e) => atualizar((d) => { d.areas[idx].topicos[ti].nome = e.target.value })} aria-label="Nome do tópico" />
-                      <button className="btn-icone" disabled={ti === 0} onClick={() => atualizar((d) => { const l = d.areas[idx].topicos; [l[ti - 1], l[ti]] = [l[ti], l[ti - 1]] })} aria-label="Subir"><Icone nome="cima" tamanho={18} /></button>
-                      <button className="btn-icone perigo" onClick={() => atualizar((d) => { d.areas[idx].topicos.splice(ti, 1) })} aria-label="Remover tópico"><Icone nome="lixo" tamanho={18} /></button>
-                    </div>
-                  ))}
+                  {a.topicos.map((t, ti) => {
+                    const nVar = t.variacoes?.length ?? 0
+                    const varAberto = topicoAberto === t.id
+                    return (
+                      <div key={t.id} className="topico-bloco">
+                        <div className="topico-linha">
+                          <input value={t.nome} onChange={(e) => atualizar((d) => { d.areas[idx].topicos[ti].nome = e.target.value })} aria-label="Nome do tópico" />
+                          <button className="btn-icone" disabled={ti === 0} onClick={() => atualizar((d) => { const l = d.areas[idx].topicos; [l[ti - 1], l[ti]] = [l[ti], l[ti - 1]] })} aria-label="Subir"><Icone nome="cima" tamanho={18} /></button>
+                          <button
+                            className="btn-icone perigo"
+                            onClick={() => (!nVar || confirm(`Remover o tópico "${t.nome}" e suas ${nVar} variações?`)) && atualizar((d) => { d.areas[idx].topicos.splice(ti, 1) })}
+                            aria-label="Remover tópico"
+                          >
+                            <Icone nome="lixo" tamanho={18} />
+                          </button>
+                        </div>
+                        <button className="variacoes-botao" onClick={() => { setTopicoAberto(varAberto ? null : t.id); setNovaVariacao('') }} aria-expanded={varAberto}>
+                          {nVar ? `${nVar} ${nVar === 1 ? 'variação' : 'variações'}: ${t.variacoes!.map((v) => v.nome).join(', ')}` : '+ Adicionar variações (ex.: maiores, menores, com 7ª)'}
+                        </button>
+                        {varAberto && (
+                          <div className="variacoes">
+                            {t.variacoes?.map((v, vi) => (
+                              <div key={v.id} className="topico-linha">
+                                <input
+                                  value={v.nome}
+                                  onChange={(e) => atualizar((d) => { d.areas[idx].topicos[ti].variacoes![vi].nome = e.target.value })}
+                                  aria-label="Nome da variação"
+                                />
+                                <button className="btn-icone" disabled={vi === 0} onClick={() => atualizar((d) => { const l = d.areas[idx].topicos[ti].variacoes!; [l[vi - 1], l[vi]] = [l[vi], l[vi - 1]] })} aria-label="Subir variação"><Icone nome="cima" tamanho={18} /></button>
+                                <button className="btn-icone perigo" onClick={() => atualizar((d) => { d.areas[idx].topicos[ti].variacoes!.splice(vi, 1) })} aria-label="Remover variação"><Icone nome="lixo" tamanho={18} /></button>
+                              </div>
+                            ))}
+                            <form
+                              className="topico-linha"
+                              onSubmit={(e) => {
+                                e.preventDefault()
+                                if (!novaVariacao.trim()) return
+                                atualizar((d) => {
+                                  const tp = d.areas[idx].topicos[ti]
+                                  tp.variacoes = [...(tp.variacoes ?? []), { id: uid(), nome: novaVariacao.trim() }]
+                                })
+                                setNovaVariacao('')
+                              }}
+                            >
+                              <input value={novaVariacao} onChange={(e) => setNovaVariacao(e.target.value)} placeholder={`Nova variação de ${t.nome}`} autoFocus />
+                              <button className="btn btn-sec" type="submit">Adicionar</button>
+                            </form>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                   <form
                     className="topico-linha"
                     onSubmit={(e) => {

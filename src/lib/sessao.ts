@@ -12,6 +12,7 @@ export function criarSessao(tipo: TipoSessao, blocos: Bloco[]): SessaoAtiva {
         id: uid(),
         areaId: b.areaId,
         topicoId: b.topicoId,
+        variacaoId: b.variacaoId,
         musicaId: b.musicaId,
         minutos: tipo === 'livre' ? 0 : b.minutos,
         planejadoMin: tipo === 'livre' ? 0 : b.minutos,
@@ -118,13 +119,13 @@ export function encerrar(s: SessaoAtiva, agora: number) {
 }
 
 /** Cronômetro livre: fecha o bloco atual e abre outro com outra área, mantendo o relógio. */
-export function trocarAreaLivre(s: SessaoAtiva, agora: number, areaId: string, topicoId?: string, musicaId?: string) {
+export function trocarAreaLivre(s: SessaoAtiva, agora: number, areaId: string, topicoId?: string, variacaoId?: string) {
   const rodando = s.rodandoDesde != null
   const b = blocoAtual(s)
   b.seg = decorrido(s, agora)
   b.status = 'feito'
   if (b.seg < 1) s.blocos.splice(s.indice, 1)
-  s.blocos.push({ id: uid(), areaId, topicoId, musicaId, minutos: 0, planejadoMin: 0, seg: 0, nota: '', status: 'atual' })
+  s.blocos.push({ id: uid(), areaId, topicoId, variacaoId, minutos: 0, planejadoMin: 0, seg: 0, nota: '', status: 'atual' })
   s.indice = s.blocos.length - 1
   s.rodandoDesde = rodando ? agora : null
 }
@@ -136,12 +137,14 @@ export function paraRegistro(s: SessaoAtiva, d: Dados): Sessao {
     .map((b) => {
       const area = d.areas.find((a) => a.id === b.areaId)
       const topico = area?.topicos.find((t) => t.id === b.topicoId)
+      const variacao = topico?.variacoes?.find((v) => v.id === b.variacaoId)
       const musica = d.musicas.find((m) => m.id === b.musicaId)
       return {
         areaId: b.areaId,
         areaNome: area?.nome ?? 'Área removida',
         cor: area?.cor ?? '#888888',
         ...(topico ? { topicoId: topico.id, topicoNome: topico.nome } : {}),
+        ...(variacao ? { variacaoId: variacao.id, variacaoNome: variacao.nome } : {}),
         ...(musica ? { musicaId: musica.id, musicaNome: musica.nome } : {}),
         planejadoMin: b.planejadoMin,
         segundos: Math.round(b.seg),
